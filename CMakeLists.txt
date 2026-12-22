@@ -83,3 +83,13 @@ if (SIGNAL_TREE_BUILD_TESTS OR WORK_CONTRACT_BUILD_TESTS)
 endif()
 
 add_subdirectory(src)
+
+# Keep the include path used by consumers of this fork.
+target_include_directories(work_contract
+PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+)
+
+if (MSVC)
+    target_compile_options(work_contract PRIVATE /EHsc)
+endif()

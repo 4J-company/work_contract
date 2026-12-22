@@ -15,6 +15,9 @@ usable CMake targets.
 | Signal Tree only | `<library/signal_tree.h>` | `bcpp::signal_tree` |
 | Work Contract and its automatic Signal Tree dependency | `<library/work_contract.h>` | `bcpp::work_contract` |
 | Complete repository API | `<library/concurrency.h>` | `bcpp::concurrency` |
+| Previous 4J include path | `<work_contract/work_contract.h>` | `work_contract` |
+
+The `<work_contract/...>` headers keep the earlier `bcpp::work_contract` and `bcpp::work_contract_group` names as aliases of the current `bcpp::concurrency` types.
 
 Start with the [`bcpp::concurrency` documentation](CONCURRENCY.md), which links
 the guides, concurrency contracts, test coverage, and future work for each
