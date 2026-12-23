@@ -36,7 +36,3 @@
 build/
 *.odt
 .~*
-
-build/
-.cache/
-compile_commands.json

@@ -1,35 +1,95 @@
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.21)
+
+project(concurrency LANGUAGES CXX)
+
 set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-project(work_contract)
+option(SIGNAL_TREE_BUILD_BENCHMARK "build signal tree benchmarks" OFF)
+option(SIGNAL_TREE_BUILD_TESTS "build signal tree tests" ${PROJECT_IS_TOP_LEVEL})
+option(WORK_CONTRACT_BUILD_BENCHMARK "build work contract throughput benchmark" OFF)
+option(WORK_CONTRACT_BUILD_EXAMPLES "build work contract examples" ${PROJECT_IS_TOP_LEVEL})
+option(WORK_CONTRACT_BUILD_TESTS "build work contract tests" ${PROJECT_IS_TOP_LEVEL})
 
-option(WORK_CONTRACT_BUILD_BENCHMARK "build work contract benchmarks" OFF)
-option(WORK_CONTRACT_BUILD_EXAMPLES  "build work contract examples"   OFF)
-option(WORK_CONTRACT_BUILD_TESTS     "build work contract tests"      OFF)
-
-# NOTE: replace this with CMakePresets
-set(WORK_CONTRACT_CXX_FLAGS ${CMAKE_CXX_FLAGS} -g -Wall -march=native)
-
-if (CMAKE_BUILD_TYPE STREQUAL "Debug")
-  set(WORK_CONTRACT_CXX_FLAGS ${WORK_CONTRACT_CXX_FLAGS} -O0)
-else()
-  set(WORK_CONTRACT_CXX_FLAGS ${WORK_CONTRACT_CXX_FLAGS} -O3)
+if (NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release)
 endif()
 
-include(cmake/dependencies.cmake)
+if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+    add_compile_options(-g -O0 -Wall)
+else()
+    add_compile_options(-O3 -g -Wall)
+endif()
 
-add_library(work_contract src/work_contract_group.cpp)
-target_link_libraries(work_contract PUBLIC ${WORK_CONTRACT_DEPENDENCIES})
-target_include_directories(work_contract PUBLIC ./include)
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+
+message("Build Type = ${CMAKE_BUILD_TYPE}")
+
+include(FetchContent)
+
+if (NOT TARGET include)
+    FetchContent_Declare(
+        include
+        GIT_REPOSITORY https://github.com/buildingcpp/include.git
+        GIT_TAG main
+    )
+    FetchContent_MakeAvailable(include)
+endif()
+
+if (SIGNAL_TREE_BUILD_BENCHMARK)
+    set(TBB_TEST OFF CACHE BOOL "" FORCE)
+    set(TBB_EXAMPLES OFF CACHE BOOL "" FORCE)
+
+    FetchContent_Declare(
+        system
+        GIT_REPOSITORY https://github.com/buildingcpp/system.git
+        GIT_TAG main
+    )
+    FetchContent_Declare(
+        oneTBB
+        GIT_REPOSITORY https://github.com/uxlfoundation/oneTBB.git
+        GIT_TAG v2022.0.0
+    )
+    FetchContent_Declare(
+        fmt
+        GIT_REPOSITORY https://github.com/fmtlib/fmt.git
+        GIT_TAG main
+    )
+    FetchContent_Declare(
+        concurrentqueue
+        GIT_REPOSITORY https://github.com/cameron314/concurrentqueue.git
+        GIT_TAG master
+    )
+    FetchContent_Declare(
+        lockfree
+        GIT_REPOSITORY https://github.com/boostorg/lockfree.git
+        GIT_TAG master
+    )
+
+    FetchContent_MakeAvailable(system oneTBB fmt concurrentqueue lockfree)
+endif()
+
+find_package(Threads REQUIRED)
+
+set(_concurrency_dir ${CMAKE_CURRENT_SOURCE_DIR} CACHE STRING "")
+set(_signal_tree_dir ${CMAKE_CURRENT_SOURCE_DIR} CACHE STRING "")
+set(_work_contract_dir ${CMAKE_CURRENT_SOURCE_DIR} CACHE STRING "")
+
+if (SIGNAL_TREE_BUILD_TESTS OR WORK_CONTRACT_BUILD_TESTS)
+    enable_testing()
+endif()
+
+add_subdirectory(src)
+
+# Keep the include path used by consumers of this fork.
+target_include_directories(work_contract
+PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+)
 
 if (MSVC)
     target_compile_options(work_contract PRIVATE /EHsc)
-endif()
-
-if (WORK_CONTRACT_BUILD_EXAMPLES)
-  add_subdirectory(examples)
-endif()
-
-if (WORK_CONTRACT_BUILD_TESTS)
-  add_subdirectory(tests)
 endif()
